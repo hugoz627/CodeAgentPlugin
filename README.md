@@ -19,16 +19,23 @@ CodeAgentPlugin 是单仓自包含插件：集中维护 Claude Code / Codex 共�
 | `plugin-repo-bootstrap` | 一键创建同时支持 Codex 和 Claude Code 的插件仓库骨架 |
 | `goal-contract` | 先收敛目标、验收条件与验证方式，再生成最佳实践 `/goal` |
 
-## Commands
+## 宿主入口约定
 
-插件提供以下 commands：
+- `commands/` 仍然是确定性工作流的**语义真源**，主要面向 Claude Code slash commands 与跨宿主文档复用。
+- Codex 当前应采用 **skills-first** 路径：优先使用与 command 同名的 skill alias，而不要依赖插件 `commands/` 一定出现在 UI 中。
+- 在当前验证环境 `codex-cli 0.133.0` 中，`/plugins` 的插件详情页展示的是 `Skills / Hooks / Apps / MCP Servers`，因此本仓库为 6 个高频 workflow 额外补了同名 Codex skills。
 
-- `/autopilot-plan` — 自动梳理任务上下文并生成执行方案
-- `/bug-sweep` — 面向当前 diff / 模块做缺陷扫查
-- `/cross-review` — 交叉视角做代码审查
-- `/cross-tool-dispatch` — 组织多工具 / 多 agent 协同
-- `/review-complete` — 需求完成后做完整收尾审查
-- `/stabilize-diff` — 面向当前改动做稳定性和回归检查
+| Workflow | Claude Code | Codex | Source of truth |
+|---|---|---|---|
+| `autopilot-plan` | `/code-agent-plugin:autopilot-plan` | `@code-agent-plugin:autopilot-plan` | `commands/autopilot-plan.md` |
+| `bug-sweep` | `/code-agent-plugin:bug-sweep` | `@code-agent-plugin:bug-sweep` | `commands/bug-sweep.md` |
+| `cross-review` | `/code-agent-plugin:cross-review` | `@code-agent-plugin:cross-review` | `commands/cross-review.md` |
+| `cross-tool-dispatch` | `/code-agent-plugin:cross-tool-dispatch` | `@code-agent-plugin:cross-tool-dispatch` | `commands/cross-tool-dispatch.md` |
+| `review-complete` | `/code-agent-plugin:review-complete` | `@code-agent-plugin:review-complete` | `commands/review-complete.md` |
+| `stabilize-diff` | `/code-agent-plugin:stabilize-diff` | `@code-agent-plugin:stabilize-diff` | `commands/stabilize-diff.md` |
+
+这些 alias 都是**薄包装**：执行时必须回读对应的 `commands/*.md`，不要再维护第二套已经漂移的工作流语义。
+
 
 ## Skill 用法
 
@@ -83,7 +90,25 @@ Claude Code 插件是命名空间形式，技能/命令应按插件名前缀调�
 
 打开本仓库并重启 Codex 后，Codex 会从仓库内 marketplace 读取插件入口。仓库根目录仍然保留一份完整的 `.codex-plugin/plugin.json` 作为真源，`plugins/code-agent-plugin/` 只负责给 Codex marketplace 提供本地路径。
 
+注意：在当前验证环境 `codex-cli 0.133.0` 中，不应把插件 `commands/` 视为稳定 UI 入口。Codex 侧高频工作流请优先使用与 command 同名的 skill alias，例如：
+
+```text
+@code-agent-plugin:review-complete
+@code-agent-plugin:bug-sweep
+```
+
 如果你要做个人级安装，也可以把 `plugins/code-agent-plugin/` 复制到 `~/.codex/plugins/`，再在 `~/.agents/plugins/marketplace.json` 中引用。
+
+## Workflow Skills
+
+以下高频 workflow 现在同时提供同名 skill alias，方便 Codex 直接调用：
+
+- `autopilot-plan`
+- `bug-sweep`
+- `cross-review`
+- `cross-tool-dispatch`
+- `review-complete`
+- `stabilize-diff`
 
 ## 传统 Skills
 
@@ -105,7 +130,7 @@ Claude Code 插件是命名空间形式，技能/命令应按插件名前缀调�
 
 本插件基于 [Agent Skills 规范](https://agentskills.io/specification)，兼容以下平台：
 
-- **Claude Code** — 通过插件根目录加载，按 `/code-agent-plugin:<name>` 调用
-- **Codex CLI** — 通过仓库内 `.agents/plugins/marketplace.json` 安装
+- **Claude Code** — 通过插件根目录加载；高频工作流优先用 `/code-agent-plugin:<name>`
+- **Codex CLI** — 通过仓库内 `.agents/plugins/marketplace.json` 安装；高频工作流优先用 `@code-agent-plugin:<name>`
 - **Cursor** — 通过 activate_skill 工具调用
 - **Gemini CLI** — 通过 activate_skill 工具调用
